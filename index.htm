@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Torneo de Fútbol</title>
+  <style>
+    :root {
+      --main: #008f39;
+      --light: #e8f5e9;
+      --dark: #003d1a;
+    }
+    body {
+      font-family: "Poppins", sans-serif;
+      background: var(--light);
+      color: #222;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 40px;
+    }
+    .container {
+      background: #fff;
+      padding: 25px;
+      border-radius: 15px;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+      width: 90%;
+      max-width: 700px;
+      animation: fadeIn 0.6s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(15px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    h1 {
+      text-align: center;
+      color: var(--main);
+      margin-bottom: 25px;
+    }
+    .add-team {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    input {
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      outline: none;
+      width: 60%;
+    }
+    button {
+      background: var(--main);
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    button:hover {
+      background: var(--dark);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    th, td {
+      padding: 12px;
+      text-align: center;
+      border-bottom: 1px solid #eee;
+    }
+    th {
+      background: var(--main);
+      color: white;
+    }
+    tr:hover {
+      background: #f9f9f9;
+    }
+    td[contenteditable="true"] {
+      background: #fff7e6;
+      border: 1px dashed #ffa500;
+    }
+    .actions {
+      margin-top: 20px;
+      text-align: center;
+    }
+    .reset-btn {
+      background: #c0392b;
+    }
+    .reset-btn:hover {
+      background: #a93226;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Torneo de Fútbol</h1>
+    <div class="add-team">
+      <input type="text" id="teamName" placeholder="Nombre del equipo..." />
+      <button onclick="addTeam()">Agregar</button>
+    </div>
+
+    <table id="teamsTable">
+      <thead>
+        <tr>
+          <th>Pos</th>
+          <th>Equipo</th>
+          <th>Puntos</th>
+          <th>Eliminar</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <div class="actions">
+      <button class="reset-btn" onclick="resetAll()">Reiniciar Torneo</button>
+    </div>
+  </div>
+
+  <script>
+    // ✅ Carga segura de datos
+    let stored = JSON.parse(localStorage.getItem("teams"));
+    let teams = Array.isArray(stored) ? stored : [];
+
+    function saveData() {
+      localStorage.setItem("teams", JSON.stringify(teams));
+    }
+
+    function addTeam() {
+      const name = document.getElementById("teamName").value.trim();
+      if (!name) return alert("Escribe un nombre de equipo");
+      if (teams.some(t => t.name.toLowerCase() === name.toLowerCase()))
+        return alert("Ese equipo ya existe");
+      teams.push({ name, points: 0 });
+      saveData();
+      updateTable();
+      document.getElementById("teamName").value = "";
+    }
+
+    function updateTable() {
+      const tbody = document.querySelector("#teamsTable tbody");
+      tbody.innerHTML = "";
+
+      // Ordenar por puntos (desc)
+      teams.sort((a, b) => b.points - a.points);
+
+      teams.forEach((team, index) => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${index + 1}</td>
+          <td>${team.name}</td>
+          <td contenteditable="true" onblur="editPoints(${index}, this)">${team.points}</td>
+          <td><button onclick="removeTeam(${index})" style="background:#e74c3c">✕</button></td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    function editPoints(index, cell) {
+      const newPoints = parseInt(cell.innerText);
+      if (isNaN(newPoints) || newPoints < 0) {
+        alert("Ingrese un número válido");
+        cell.innerText = teams[index].points;
+        return;
+      }
+      teams[index].points = newPoints;
+      saveData();
+      updateTable();
+    }
+
+    function removeTeam(index) {
+      if (confirm(`¿Eliminar ${teams[index].name}?`)) {
+        teams.splice(index, 1);
+        saveData();
+        updateTable();
+      }
+    }
+
+    function resetAll() {
+      if (confirm("¿Seguro que querés reiniciar el torneo?")) {
+        teams = [];
+        saveData();
+        updateTable();
+      }
+    }
+
+    updateTable();
+  </script>
+</body>
+</html>
